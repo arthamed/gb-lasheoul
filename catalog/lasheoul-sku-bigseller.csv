@@ -1,0 +1,38 @@
+sku,name,available,cost_idr,type
+LSL-1,Cherry Pop 9-13mm (10 rows / 60 pcs),0,12682.21,single
+LSL-2,Sweet Talk 9-14mm (10 rows / 60 pcs),118,12673.82,single
+LSL-3,Peachy 8-12mm (10 rows / 100 pcs),217,12289.88,single
+LSL-4,Honey Bunny 8-12mm (10 rows / 120 pcs),119,12307.45,single
+LSL-5,Baby Doll 8-13mm (10 rows / 100 Cluster),195,12691.51,single
+LSL-6,Daydream (10 rows / 120 pcs),0,12696.00,single
+LSL-7,Cotton Candy 9-12mm (10 rows / 120 pcs),312,12696.00,single
+LSL-8,Doll Face 9-13mm (10 rows / 120 pcs),386,12758.05,single
+LSL-9,Buttercup 8-12mm (10 rows / 120 pcs),9,12450.15,single
+LSL8-LSL2,Doll Face + Sweet Talk,118,25431.87,bundle
+LSL8-LSL3,Doll Face + Peachy,217,25047.93,bundle
+LSL8-LSL4,Doll Face + Honey Bunny,119,25065.50,bundle
+LSL8-LSL6,Doll Face + Daydream,0,25454.05,bundle
+LSL8-LSL7,Doll Face + Cotton Candy,312,25454.05,bundle
+LSL8-LSL5,Doll Face + Baby Doll,195,25449.56,bundle
+LSL1-LSL9,Cherry Pop + Buttercup,0,25132.36,bundle
+LSL-5-LSL-2,Baby Doll + Sweet Talk (Natural Mix),118,25365.33,bundle
+LSL-8-LSL-9,Doll Face + Buttercup (Cute Glam),9,25208.20,bundle
+LSL-3-LSL-7,Cotton Candy + Peachy (Sofy Candy),217,24985.88,bundle
+LSL-8-LSL-6,Daydream + Doll Face (Dreamy Doll),0,25454.05,bundle
+LSL-5-LSL-4,Baby Doll + Honey Bunny (Sweet Girl),118,24963.70,bundle
+LSL-3-LSL-2,Peachy + Sweet Talk (Sweet Everyday),119,24998.96,bundle
+LSL-5-LSL-1,Baby Doll + Cherry Pop (Fresh Pop),0,25373.72,bundle
+LSL-5-LSL-8,Baby Doll + Doll Face (Big Eye),195,25449.56,bundle
+LSL-5-LSL-3,Baby Doll + Peachy (Cute Daily),195,24981.39,bundle
+LSL-3-LSL-8,Peachy + Doll Face Bundling (Soft Glam),217,25047.93,bundle
+LSL-5-Pinset,Baby Doll + Pinset,195,14352.26,bundle
+LSL-7-Pinset,Cotton Candy + Pinset,312,14356.75,bundle
+LSL-9-Pinset,Buttercup + Pinset,9,14110.90,bundle
+LSL-8-Pinset,Doll Face + Pinset,340,14418.80,bundle
+LSL-4-Pinset,Honey Bunny + Pinset,119,13968.20,bundle
+LSL-1-Pinset,Cherry Pop + Pinset,0,14342.96,bundle
+LSL-3-Pinset,Peachy + Pinset,217,13950.63,bundle
+LSL-2-Pinset,Sweet Talk + Pinset,118,14334.57,bundle
+LSL-6-Pinset,Daydream + Pinset,0,14356.75,bundle
+PS-1,Pinset Lasheoul,340,1660.75,accessory
+Alas-1,Alas Kertas Lasheoul,4200,760.00,accessory

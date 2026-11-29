@@ -74,6 +74,8 @@ export async function setupLarkBase(input: {
       SKU: seed.sku,
       "Nama Varian": seed.namaVarian,
       Level: seed.level,
+      Tipe: seed.tipe,
+      "Stok Ready": seed.stokReady,
       "Lead Time Hari": seed.leadTimeHari,
       Catatan: seed.catatan,
       "Status PO Aktif": "Tidak Ada",

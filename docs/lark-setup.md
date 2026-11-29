@@ -68,14 +68,14 @@ cp .env.example .env
 # fill LARK_APP_ID, LARK_APP_SECRET, tokens, role map, chat ids
 npm install
 npm run setup:lark -- --dry-run
-npm run setup:lark -- --allow-incomplete-catalog
+npm run setup:lark
 ```
 
 `--dry-run` prints the four tables and does not call Lark.
 
 A real run creates Base **OpenBot LASHEOUL** (timezone `Asia/Jakarta`) if `LARK_BASE_APP_TOKEN` is empty, then creates any missing table or field. It writes `data/lark-base.json` (gitignored) with the app token and table ids. Run it again any time; existing tables, fields, and SKU codes are left in place.
 
-The checked-in catalog is **not** the real 28 SKUs. Doll Face and Baby Doll are marked Hero only because the blueprint uses them as examples. HPP and Batas Stok 95 are empty. The script refuses to write that catalog unless you pass `--allow-incomplete-catalog`. Replace `src/catalog.ts` with the real 28 codes, HPP, level, and Batas Stok 95, then run without the flag.
+The seed is the BigSeller inventory export for warehouse WH Lasheoul: `catalog/lasheoul-sku-bigseller.csv`, 37 SKUs. Hero is only `LSL-8` Doll Face and `LSL-5` Baby Doll. Every other row, including bundles and the two accessories, is Second. `Batas Stok 95` is set only on the heroes, at 95% of that export's available quantity (LSL-8 → 367, LSL-5 → 185). HPP is the weighted average cost. `Tipe` is `single`, `bundle`, or `accessory`. There is no bundle-to-component map; the stock warning reads the hero row itself. `--allow-incomplete-catalog` remains only for a broken file.
 
 ## 5. Cards
 

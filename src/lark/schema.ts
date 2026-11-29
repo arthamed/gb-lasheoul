@@ -50,6 +50,7 @@ export const tables: TableSpec[] = [
       text("SKU"),
       text("Nama Varian"),
       select("Level", ["Hero", "Second"]),
+      select("Tipe", ["single", "bundle", "accessory"]),
       number("HPP"),
       number("Stok Ready"),
       number("DAS"),
