@@ -139,7 +139,7 @@ async function handleCommand(deps: CallbackDeps, parsed: unknown): Promise<void>
       return;
     }
     assertCanStart(deps.roleFor(openId));
-    await deps.state.resumeKalodata();
+    await deps.state.resumeRpa();
     await deps.audit.create({
       requestId: `guardrail-resume-${now.toISOString()}`,
       timestamp: now.toISOString(),
@@ -150,7 +150,7 @@ async function handleCommand(deps: CallbackDeps, parsed: unknown): Promise<void>
       openId,
       pic: openId,
     });
-    if (chatId) await deps.reply(chatId, "Jeda Kalodata dilepas. Job berikutnya boleh jalan.");
+    if (chatId) await deps.reply(chatId, "Jeda RPA Kalodata dan Kaloboost dilepas. Job berikutnya boleh jalan.");
   } catch (error) {
     if (error instanceof RoleDenied && chatId) {
       await deps.reply(chatId, error.message);

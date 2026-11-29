@@ -12,6 +12,6 @@ export default defineEventHandler(async (event) => {
     setResponseStatus(event, auth.status);
     return { error: auth.error };
   }
-  await runtime.state.resumeKalodata();
+  await runtime.state.resumeRpa();
   return { paused: false };
 });

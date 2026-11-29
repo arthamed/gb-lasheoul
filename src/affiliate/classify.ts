@@ -13,6 +13,7 @@ export type CreatorStatus =
   | "stop"
   | "monitor"
   | "scale"
+  | "prospect"
   | "idle";
 
 export interface Classification {
@@ -102,6 +103,9 @@ export function classifyCreator(creator: CreatorRow, asOf: Date): Classification
   }
   if (creator.statusReachout === "Dikirim" || creator.statusReachout === "Tidak Respon") {
     return { ...base, status: "awaiting_reply", action: "followup_message", needsWording: true };
+  }
+  if (creator.statusReachout === "Prospek") {
+    return { ...base, status: "prospect", action: "reachout_message", needsWording: true };
   }
   return { ...base, status: "idle", action: null, needsWording: false };
 }

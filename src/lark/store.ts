@@ -1,4 +1,5 @@
-import type { AuditStore, CreatorStore, NewAudit, SkuStore, SkuSyncPatch } from "../domain";
+import type { AuditStore, CreatorStore, NewAudit, ProspectInsert, SkuStore, SkuSyncPatch } from "../domain";
+import { normalizeHandle } from "../kaloboost/filters";
 import type { LarkBaseClient } from "./base";
 import { omitEmpty, readIso, readNumber, readText } from "./values";
 
@@ -125,7 +126,41 @@ export function createLarkStores(client: LarkBaseClient, tables: LarkTableIds) {
       if (patch.rasio !== undefined && patch.rasio !== null) fields["Rasio GMV"] = patch.rasio;
       if (patch.followupH3 !== undefined) fields["Follow-up H+3"] = patch.followupH3;
       if (patch.followupH7 !== undefined) fields["Follow-up H+7"] = patch.followupH7;
+      if (patch.statusReachout !== undefined) fields["Status Reachout"] = patch.statusReachout;
       await client.updateRecord(tables.affiliate, id, fields);
+    },
+    async insertProspect(row: ProspectInsert) {
+      const handle = normalizeHandle(row.platformId);
+      if (!handle) return "duplicate";
+      const records = await client.listRecords(tables.affiliate);
+      if (records.some((record) => normalizeHandle(readText(record.fields["ID Platform"])) === handle)) return "duplicate";
+      const fields: Record<string, unknown> = {
+        "Nama Creator": row.nama || handle,
+        "ID Platform": handle,
+        Tier: row.tier,
+        "Status Reachout": "Prospek",
+        "Jenis Deal": "Belum",
+        "Status Approve": "Belum",
+        "Status Video": "Belum Tayang",
+        Treatment: "Belum",
+        "Follow-up H+3": "Belum",
+        "Follow-up H+7": "Belum",
+        "Terakhir Sinkron": Date.now(),
+      };
+      if (row.gmv != null) fields.GMV = row.gmv;
+      await client.createRecord(tables.affiliate, fields);
+      return "created";
+    },
+    async applyReply(platformId, statusReachout) {
+      const handle = normalizeHandle(platformId);
+      const records = await client.listRecords(tables.affiliate);
+      let updated = false;
+      for (const record of records) {
+        if (normalizeHandle(readText(record.fields["ID Platform"])) !== handle) continue;
+        await client.updateRecord(tables.affiliate, record.id, { "Status Reachout": statusReachout });
+        updated = true;
+      }
+      return updated;
     },
     async applyKalodata(platformId, patch) {
       const records = await client.listRecords(tables.affiliate);

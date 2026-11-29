@@ -19,6 +19,7 @@ export interface RuntimeState {
   stoppedBy: string | null;
   paused: {
     kalodata?: PauseInfo;
+    kaloboost?: PauseInfo;
   };
   tokens: TokenUsage;
 }
@@ -29,6 +30,9 @@ export interface StateStore {
   start(at: Date): Promise<RuntimeState>;
   pauseKalodata(info: PauseInfo): Promise<RuntimeState>;
   resumeKalodata(): Promise<RuntimeState>;
+  pauseKaloboost(info: PauseInfo): Promise<RuntimeState>;
+  resumeKaloboost(): Promise<RuntimeState>;
+  resumeRpa(): Promise<RuntimeState>;
   addTokens(day: string, amount: number): Promise<RuntimeState>;
   markTokenHalt(day: string): Promise<RuntimeState>;
 }
@@ -111,6 +115,22 @@ export function createFileState(path: string): StateStore {
         delete state.paused.kalodata;
       });
     },
+    pauseKaloboost(info) {
+      return update((state) => {
+        state.paused.kaloboost = info;
+      });
+    },
+    resumeKaloboost() {
+      return update((state) => {
+        delete state.paused.kaloboost;
+      });
+    },
+    resumeRpa() {
+      return update((state) => {
+        delete state.paused.kalodata;
+        delete state.paused.kaloboost;
+      });
+    },
     addTokens(day, amount) {
       return update((state) => {
         if (state.tokens.day !== day) state.tokens = { day, used: 0, halted: false };
@@ -156,6 +176,19 @@ export function createMemoryState(initial?: Partial<RuntimeState>): StateStore {
     },
     async resumeKalodata() {
       delete state.paused.kalodata;
+      return snapshot();
+    },
+    async pauseKaloboost(info) {
+      state.paused.kaloboost = info;
+      return snapshot();
+    },
+    async resumeKaloboost() {
+      delete state.paused.kaloboost;
+      return snapshot();
+    },
+    async resumeRpa() {
+      delete state.paused.kalodata;
+      delete state.paused.kaloboost;
       return snapshot();
     },
     async addTokens(day, amount) {

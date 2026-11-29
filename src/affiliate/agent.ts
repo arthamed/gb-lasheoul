@@ -1,4 +1,4 @@
-import { AGENT_NAME, type AuditStore, type CreatorRow } from "../domain";
+import { AGENT_NAME, isOutboundMessage, type AuditStore, type CreatorRow } from "../domain";
 import type { AlertSink } from "../kalodata/sync";
 import type { LlmClient } from "../llm/client";
 import { jakartaDayStart, formatJakartaDate } from "../time";
@@ -105,7 +105,7 @@ async function runCreatorTask(deps: AgentDeps, creator: CreatorRow, now: Date): 
       if (current === "classify") {
         classification = classifyCreator(creator, now);
         if (!classification.action) return "done";
-        if (classification.action === "followup_message" && (await followupAtCap(deps, now))) {
+        if (isOutboundMessage(classification.action) && (await followupAtCap(deps, now))) {
           await deps.audit.create({
             requestId: `agent-cap:${creator.recordId}:${now.toISOString()}`,
             timestamp: now.toISOString(),
@@ -153,6 +153,12 @@ function draftFor(creator: CreatorRow, classification: Classification, wording: 
     const codeLine = `Keputusan kode: ${verdict}, rasio ${ratio}, GMV ${creator.gmv ?? "-"}, biaya sampel ${creator.biayaSampel ?? "-"}, umur ${decision?.windowDays ?? "-"} hari.`;
     return `${codeLine}\nAlasan: ${wording || decision?.reason || verdict}`;
   }
+  if (classification.status === "prospect") {
+    return (
+      wording ||
+      `Halo ${creator.nama}, kami dari LASHEOUL, bulu mata tanpa lem. Kalau berkenan kolaborasi, balas chat ini ya. Terima kasih.`
+    );
+  }
   if (wording) return wording;
   if (classification.followupSlot) return followupDraft(creator, classification.followupSlot);
   return `Halo ${creator.nama}, mau konfirmasi kerja sama LASHEOUL: live atau konten video? Terima kasih.`;
@@ -160,6 +166,7 @@ function draftFor(creator: CreatorRow, classification: Classification, wording: 
 
 function requestIdFor(id: string, classification: Classification): string {
   if (classification.followupSlot) return `followup:${id}:${classification.followupSlot}`;
+  if (classification.status === "prospect") return `reachout:${id}`;
   if (classification.status === "awaiting_reply") return `followup:${id}:awaiting`;
   if (classification.action === "sample_send") return `sample:${id}`;
   if (classification.status === "scale") return `scale:${id}`;
@@ -235,7 +242,7 @@ async function followupAtCap(deps: AgentDeps, now: Date): Promise<boolean> {
   const rows = await deps.audit.list();
   const queued = rows.filter(
     (row) =>
-      row.actionType === "followup_message" &&
+      isOutboundMessage(row.actionType) &&
       (row.status === "Dieksekusi" || row.status === "Menunggu") &&
       Date.parse(row.timestamp) >= start,
   ).length;

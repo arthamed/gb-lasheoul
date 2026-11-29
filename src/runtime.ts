@@ -11,6 +11,7 @@ import type { AuditStore, CreatorStore, SkuStore } from "./domain";
 import type { ServiceDeps } from "./affiliate/service";
 import { runAffiliateAgent } from "./affiliate/agent";
 import { createLlmClient } from "./llm/client";
+import { createKaloboostClient } from "./kaloboost/client";
 import type { JobDeps } from "./jobs/run";
 import type { CallbackDeps } from "./lark/callback";
 
@@ -90,6 +91,8 @@ export function buildRuntime(config: AppConfig, state?: StateStore): Runtime {
     },
   };
   const llm = createLlmClient(config.llm);
+  const kaloboost = createKaloboostClient(config.kaloboost);
+  service.outreach = kaloboost;
   const jobs: JobDeps = {
     skus: stores.skus,
     creators: stores.creators,
@@ -97,6 +100,8 @@ export function buildRuntime(config: AppConfig, state?: StateStore): Runtime {
     state: fileState,
     bigseller,
     kalodata,
+    kaloboost,
+    kaloboostFilters: config.kaloboost.filters,
     alert,
     service,
     now: () => new Date(),

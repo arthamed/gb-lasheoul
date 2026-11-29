@@ -25,7 +25,10 @@ Alasan: Rasio 4.2x sudah di atas 3x setelah 18 hari, jadi keputusannya Scale unt
 Alasan: Rasio 2x berada di antara 1x dan 3x, jadi Day Dream tetap Monitor.
 
 6. Kejar konten H+7. Fakta: Maya, SKU Butter Cup, sampel diterima 7 hari lalu, belum tayang.
-Draf: Halo Maya, sudah seminggu Butter Cup LASHEOUL diterima dan videonya belum tayang. Kabari progresnya, atau bilang kalau ada kendala. Terima kasih.`;
+Draf: Halo Maya, sudah seminggu Butter Cup LASHEOUL diterima dan videonya belum tayang. Kabari progresnya, atau bilang kalau ada kendala. Terima kasih.
+
+7. Reachout prospek. Fakta: handle @nara, kategori bulu mata, belum pernah dihubungi. Jangan menyebut komisi atau angka yang tidak ada di fakta.
+Draf: Halo Nara, kami dari LASHEOUL, bulu mata tanpa lem. Kalau berkenan kolaborasi, balas chat ini ya. Terima kasih.`;
 
 export function wordingUserMessage(input: {
   task: "draf_followup" | "alasan_singkat";

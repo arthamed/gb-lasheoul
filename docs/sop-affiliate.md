@@ -12,6 +12,10 @@ Berlaku untuk OpenBot LASHEOUL, divisi Affiliate. Angka dihitung di kode. LLM ti
 
 Klik dari `open_id` yang tidak ada di `LARK_ROLE_MAP` ditolak. Status kartu tetap Menunggu supaya Manager bisa mengklik.
 
+## Creator Hunter (Kaloboost)
+
+Prospek masuk dari Kaloboost dengan status reachout `Prospek`. Handle yang sudah ada tidak ditimpa. Agent menulis draf reachout bahasa Indonesia. Kirim hanya setelah Affiliate Specialist klik Setuju, lewat Kaloboost, dan terhitung di batas kirim harian. Chat TikTok Seller Center tidak dipakai untuk prospek karena yang tersedia baru username, bukan TikTok Open ID. Balasan yang terbaca mengubah status menjadi Dibalas.
+
 ## Kirim sampel
 
 1. Agent (nanti) atau `POST /api/tools/propose` dengan `actionType: sample_send` menulis baris audit berstatus Menunggu dan mengirim kartu ke `#ops-affiliate`.

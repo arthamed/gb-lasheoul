@@ -65,6 +65,18 @@ export interface AppConfig {
     loopCap: number;
     toolTimeoutMs: number;
   };
+  kaloboost: {
+    mode: "stub" | "live";
+    storageStatePath: string;
+    searchUrl: string;
+    selectors: KaloboostSelectors | null;
+    filters: {
+      category: string;
+      followersMin: number | null;
+      followersMax: number | null;
+      gmvMin: number | null;
+    };
+  };
 }
 
 export interface KalodataSelectors {
@@ -73,6 +85,18 @@ export interface KalodataSelectors {
   views: string;
   link: string;
   status: string;
+}
+
+export interface KaloboostSelectors {
+  row: string;
+  handle: string;
+  name?: string;
+  followers?: string;
+  gmv?: string;
+  category?: string;
+  reply?: string;
+  messageInput?: string;
+  sendButton?: string;
 }
 
 export function loadDotEnv(file = ".env"): void {
@@ -104,6 +128,32 @@ function mode(value: string | undefined): "stub" | "live" {
 }
 
 /** The affiliate loop cap stays inside 5–8. Values outside that range are pulled in. */
+export function optionalNumber(value: string | undefined): number | null {
+  if (value === undefined || value.trim() === "") return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function kaloboostSelectors(raw: string | undefined): AppConfig["kaloboost"]["selectors"] {
+  if (!raw) return null;
+  const parsed: unknown = JSON.parse(raw);
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+  const row = parsed as Record<string, unknown>;
+  if (typeof row.row !== "string" || typeof row.handle !== "string") return null;
+  const text = (key: string) => (typeof row[key] === "string" ? row[key] : undefined);
+  return {
+    row: row.row,
+    handle: row.handle,
+    ...(text("name") ? { name: text("name") } : {}),
+    ...(text("followers") ? { followers: text("followers") } : {}),
+    ...(text("gmv") ? { gmv: text("gmv") } : {}),
+    ...(text("category") ? { category: text("category") } : {}),
+    ...(text("reply") ? { reply: text("reply") } : {}),
+    ...(text("messageInput") ? { messageInput: text("messageInput") } : {}),
+    ...(text("sendButton") ? { sendButton: text("sendButton") } : {}),
+  };
+}
+
 export function clampLoopCap(value: string | undefined): number {
   const parsed = Number(value ?? "6");
   if (!Number.isFinite(parsed)) return 6;
@@ -210,6 +260,18 @@ export function configFrom(env: NodeJS.ProcessEnv): AppConfig {
       dailyTokenBudget: Number(env.AGENT_DAILY_TOKEN_BUDGET ?? "20000"),
       loopCap: clampLoopCap(env.AGENT_LOOP_CAP),
       toolTimeoutMs: Math.max(1000, Number(env.AGENT_TOOL_TIMEOUT_MS ?? "15000") || 15000),
+    },
+    kaloboost: {
+      mode: mode(env.KALOBOOST_MODE),
+      storageStatePath: env.KALOBOOST_STORAGE_STATE ?? "./data/kaloboost-storage-state.json",
+      searchUrl: env.KALOBOOST_SEARCH_URL ?? "https://boost.kalowave.com/",
+      selectors: kaloboostSelectors(env.KALOBOOST_SELECTORS_JSON),
+      filters: {
+        category: env.KALOBOOST_CATEGORY ?? "Beauty",
+        followersMin: optionalNumber(env.KALOBOOST_FOLLOWERS_MIN),
+        followersMax: optionalNumber(env.KALOBOOST_FOLLOWERS_MAX),
+        gmvMin: optionalNumber(env.KALOBOOST_GMV_MIN),
+      },
     },
   };
 }

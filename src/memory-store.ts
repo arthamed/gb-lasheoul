@@ -4,11 +4,13 @@ import type {
   CreatorRow,
   CreatorStore,
   NewAudit,
+  ProspectInsert,
   SkuRow,
   SkuSeedWrite,
   SkuStore,
   SkuSyncPatch,
 } from "./domain";
+import { normalizeHandle } from "./kaloboost/filters";
 
 function sku(partial: Partial<SkuRow> & Pick<SkuRow, "recordId" | "sku" | "namaVarian" | "level">): SkuRow {
   return {
@@ -94,6 +96,33 @@ export function createMemoryStores(input?: { skus?: SkuRow[]; creators?: Creator
       const row = creators.get(id);
       if (!row) throw new Error(`creator tidak ada: ${id}`);
       Object.assign(row, patch, { recordId: row.recordId });
+    },
+    async insertProspect(row: ProspectInsert) {
+      const handle = normalizeHandle(row.platformId);
+      if (!handle) return "duplicate";
+      if ([...creators.values()].some((item) => normalizeHandle(item.platformId) === handle)) return "duplicate";
+      const created = blankCreator({
+        recordId: next("crea"),
+        nama: row.nama || handle,
+        platformId: handle,
+        tier: row.tier,
+        statusReachout: "Prospek",
+        jenisDeal: "Belum",
+        statusApprove: "Belum",
+        gmv: row.gmv,
+      });
+      creators.set(created.recordId, created);
+      return "created";
+    },
+    async applyReply(platformId, statusReachout) {
+      const handle = normalizeHandle(platformId);
+      let updated = false;
+      for (const row of creators.values()) {
+        if (normalizeHandle(row.platformId) !== handle) continue;
+        row.statusReachout = statusReachout;
+        updated = true;
+      }
+      return updated;
     },
     async applyKalodata(platformId, patch) {
       let count = 0;

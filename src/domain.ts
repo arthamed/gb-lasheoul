@@ -58,6 +58,7 @@ export type ActionType =
   | "exclusive_collab"
   | "extra_sample"
   | "stop_creator"
+  | "reachout_message"
   | "sync_job"
   | "guardrail";
 
@@ -119,6 +120,15 @@ export interface CreatorStore {
     platformId: string,
     patch: { statusVideo?: string; linkVideo?: string; views?: number; gmv?: number; syncedAt: Date },
   ): Promise<number>;
+  insertProspect(row: ProspectInsert): Promise<"created" | "duplicate">;
+  applyReply(platformId: string, statusReachout: string): Promise<boolean>;
+}
+
+export interface ProspectInsert {
+  nama: string;
+  platformId: string;
+  gmv: number | null;
+  tier: string;
 }
 
 export interface AuditStore {
@@ -139,4 +149,8 @@ export const SCALING_ACTIONS: readonly ActionType[] = [
 
 export function isScalingAction(action: ActionType): boolean {
   return (SCALING_ACTIONS as readonly string[]).includes(action);
+}
+
+export function isOutboundMessage(action: ActionType): boolean {
+  return action === "followup_message" || action === "reachout_message";
 }

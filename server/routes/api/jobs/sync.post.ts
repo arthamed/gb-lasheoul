@@ -3,7 +3,7 @@ import { authorize } from "../../../../src/guardrails/auth";
 import { runJobs } from "../../../../src/jobs/run";
 import { getRuntime } from "../../../../src/runtime";
 
-const known = ["bigseller", "kalodata", "overdue", "agent"] as const;
+const known = ["bigseller", "kalodata", "kaloboost", "overdue", "agent"] as const;
 
 export default defineEventHandler(async (event) => {
   const runtime = getRuntime();
@@ -20,7 +20,7 @@ export default defineEventHandler(async (event) => {
   const jobs = requested.filter((job): job is (typeof known)[number] => (known as readonly string[]).includes(job));
   if (jobs.length === 0) {
     setResponseStatus(event, 400);
-    return { error: "jobs harus bigseller, kalodata, overdue, dan/atau agent" };
+    return { error: "jobs harus bigseller, kalodata, kaloboost, overdue, dan/atau agent" };
   }
   try {
     return await runJobs(runtime.jobs, jobs);

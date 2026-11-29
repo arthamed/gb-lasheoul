@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { AGENT_NAME, isScalingAction, type ActionType, type AuditStore, type CreatorStore, type SkuStore } from "../domain";
+import { AGENT_NAME, isOutboundMessage, isScalingAction, type ActionType, type AuditStore, type CreatorStore, type SkuStore } from "../domain";
 import type { StateStore } from "../state";
 import { jakartaDayStart } from "../time";
 import { approvalCard, closedCard, type CardDecision } from "../lark/cards";
@@ -41,6 +41,7 @@ export interface ServiceDeps {
   dailySendCap: number;
   roleFor: (openId: string) => Role | null;
   inFlight?: Set<string>;
+  outreach?: { send(input: { platformId: string; text: string }): Promise<{ messageId: string }> };
 }
 
 const TITLES: Record<string, string> = {
@@ -51,6 +52,7 @@ const TITLES: Record<string, string> = {
   exclusive_collab: "Approval kolaborasi eksklusif",
   extra_sample: "Approval sampel tambahan",
   stop_creator: "Approval Stop creator",
+  reachout_message: "Approval reachout prospek",
 };
 
 export async function propose(
@@ -317,6 +319,17 @@ async function execute(deps: ServiceDeps, payload: ApprovalPayload, pic: string)
     return `Pesan TikTok terkirim setelah approval ${pic}. message_id=${sent.messageId}`;
   }
 
+  if (payload.actionType === "reachout_message") {
+    await assertUnderCap(deps);
+    const creator = await deps.creators.getById(payload.creatorId);
+    if (!creator) throw new Error("creator tidak ada");
+    if (!creator.platformId) throw new Error("ID Platform kosong, reachout tidak dikirim");
+    if (!deps.outreach) throw new Error("Kaloboost sender tidak terpasang");
+    const sent = await deps.outreach.send({ platformId: creator.platformId, text: payload.draft });
+    await deps.creators.update(creator.recordId, { statusReachout: "Dikirim" });
+    return `Reachout Kaloboost terkirim setelah approval ${pic}. message_id=${sent.messageId}. Tidak lewat chat TikTok.`;
+  }
+
   if (payload.actionType === "sample_send") {
     await deps.creators.update(payload.creatorId, { statusApprove: "Disetujui" });
     return `Kirim sampel disetujui oleh ${pic}. Status Approve = Disetujui. Pengiriman fisik tetap dicatat lewat resi, tidak ada chat yang dikirim.`;
@@ -369,7 +382,7 @@ async function assertUnderCap(deps: ServiceDeps): Promise<void> {
   const rows = await deps.audit.list();
   const sent = rows.filter(
     (row) =>
-      row.actionType === "followup_message" &&
+      isOutboundMessage(row.actionType) &&
       row.status === "Dieksekusi" &&
       Date.parse(row.timestamp) >= start,
   ).length;

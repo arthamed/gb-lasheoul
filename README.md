@@ -9,9 +9,10 @@ Tenant: Lasheoul Official / CV Sinar Kreasi Digital, on Lark (larksuite.com). Th
 - Schema-as-code and an idempotent setup script for the four Lark Base tables: `SKU_Master_&_Stok`, `Affiliate_&_Sample_Tracker`, `Rating_&_AfterSales_Log`, `Agent_Audit_&_Approval_Log`.
 - BigSeller stock and daily average sales, behind a typed client. Stub until the private API PDF is confirmed.
 - Kalodata creator video status, views, and GMV via Playwright. Login expiry, captcha, and a missing result table pause the job and alert `#alert-rpa-system`.
-- Scheduler at 08:00 and 16:00 Asia/Jakarta: BigSeller sync, Kalodata sync, then the affiliate agent.
+- Scheduler at 08:00 and 16:00 Asia/Jakarta: BigSeller sync, Kalodata sync, Kaloboost prospect import, then the affiliate agent.
 - Tools: critical Hero SKUs, overdue creators, the Stop/Scale calculator, approval cards, and the signed Lark webhook.
-- Affiliate agent loop. It classifies each creator in code (awaiting reply, Live/Content deal, sample shipped, sample received, H+3, H+7, posted, Stop, Monitor, Scale), asks the model for a follow-up draft or a one-line reason, and submits the action through the existing card. Monitor does not create a card.
+- Affiliate agent loop. It classifies each creator in code (prospect, awaiting reply, Live/Content deal, sample shipped, sample received, H+3, H+7, posted, Stop, Monitor, Scale), asks the model for a reachout, follow-up, or one-line reason, and submits the action through the existing card. Monitor does not create a card.
+- Kaloboost Creator Hunter. It imports eyelash/beauty candidates as `Prospek`, skips handles already in the tracker, and sends the approved reachout through Kaloboost rather than TikTok Seller Center chat. A dead login, captcha, or unknown page pauses the job and alerts `#alert-rpa-system`.
 - Guardrails: `/stop-agent`, separate read and execute tokens, 5–8 tool calls per creator, a per-tool timeout, and a daily token budget that halts the agent and alerts `#alert-rpa-system`.
 
 Stock & PO drafting and After-Sales replies are later stages. The rating table is created so the Base matches the blueprint. Nothing writes reviews yet.
@@ -49,7 +50,7 @@ Health check: `GET /health` (no token).
 | `GET /api/tools/overdue-creators` | read | No post at H+3 or H+7, plus the draft text |
 | `POST /api/tools/stop-scale` | read | `{ gmv, sampleCost, sampleReceivedAt, asOf? }` |
 | `POST /api/tools/propose` | execute | `{ actionType, creatorId, draft? }` sends a card, does not send TikTok |
-| `POST /api/jobs/sync` | execute | `{ "jobs": ["bigseller", "kalodata", "agent"] }`. `overdue` still runs the template-only chase. |
+| `POST /api/jobs/sync` | execute | `{ "jobs": ["bigseller", "kalodata", "kaloboost", "agent"] }`. `overdue` still runs the template-only chase. |
 | `POST /api/lark/webhook` | Lark signature | Card clicks and `/stop-agent`, `/start-agent`, `/resume-rpa` |
 | `POST /api/guardrails/stop` | execute | Same kill switch, without Lark |
 | `POST /api/guardrails/start` | execute | Clears the kill switch |
@@ -108,6 +109,11 @@ Copy `.env.example`. Never commit `.env`, `data/lark-base.json`, or `data/kaloda
 | `AGENT_DAILY_TOKEN_BUDGET` | Prompt + completion tokens per Jakarta day. Default 20000. Crossing it halts the agent and alerts `#alert-rpa-system`. |
 | `AGENT_LOOP_CAP` | Tool calls per creator. Values outside 5–8 are clamped into that range. |
 | `AGENT_TOOL_TIMEOUT_MS` | Per-tool timeout. Default 15000. |
+| `KALOBOOST_MODE` | `stub` or `live`. Stub does not import creators and does not send. |
+| `KALOBOOST_STORAGE_STATE` | Playwright session from `https://boost.kalowave.com`. Not the Kalodata cookie, and not committed. |
+| `KALOBOOST_SEARCH_URL` | Default `https://boost.kalowave.com/`. Not a confirmed in-app route. |
+| `KALOBOOST_SELECTORS_JSON` | At least `row` and `handle`. `messageInput` and `sendButton` are required before a live send, which still stays off until the click flow is confirmed. |
+| `KALOBOOST_CATEGORY`, `KALOBOOST_FOLLOWERS_MIN`, `KALOBOOST_FOLLOWERS_MAX`, `KALOBOOST_GMV_MIN` | Filters applied in code. Category defaults to `Beauty`. |
 
 ## Tests
 
@@ -129,7 +135,8 @@ These are stubs on purpose. The typed interfaces are in the repo. Live mode does
 5. **Scaling side effects.** An approved Scale action writes `Treatment = Scale` and the ratio. It does not change TikTok commission, create a challenge, or book an exclusive collab. Those Seller Center APIs are not wired.
 6. **Sample shipment.** Approve sets `Status Approve` to Disetujui. Resi and the physical send stay with the warehouse. There is no courier call.
 7. **Public host.** Lark must reach `POST /api/lark/webhook` over HTTPS. The card callback has to answer within 3 seconds; keep this process near the tenant.
-8. **LLM provider.** `LLM_API_KEY`, `LLM_BASE_URL`, and `LLM_MODEL` for an OpenAI-compatible chat API. Without them the loop uses a stub sentence and does not call the network. Set `AGENT_DAILY_TOKEN_BUDGET` before go-live. The few-shot lines in `src/affiliate/prompt.ts` are placeholders (Doll Face, Baby Doll, Day Dream, Peachy, Butter Cup) and should be replaced with real cases. If the audit table was created before `stop_creator` existed, add that option to the Tipe Aksi field in Lark; a new setup already includes it.
+8. **LLM provider.** `LLM_API_KEY`, `LLM_BASE_URL`, and `LLM_MODEL` for an OpenAI-compatible chat API. Without them the loop uses a stub sentence and does not call the network. Set `AGENT_DAILY_TOKEN_BUDGET` before go-live. The few-shot lines in `src/affiliate/prompt.ts` are placeholders (Doll Face, Baby Doll, Day Dream, Peachy, Butter Cup) and should be replaced with real cases. If the audit table was created before `stop_creator` and `reachout_message` existed, add those options to Tipe Aksi. Add `Prospek` to Status Reachout if that field already exists. A fresh setup includes them.
+9. **Kaloboost.** Same Kalodata account, separate session. Log in at `https://boost.kalowave.com` (the account is the Kalodata one; the cookie is on `kalowave.com`, so `KALODATA_STORAGE_STATE` does not work). The main account cannot be signed in twice, so don't run the Kalodata and Kaloboost browsers together on it. Reachout for prospects is sent by Kaloboost, not TikTok Seller Center chat, because the search returns a handle and the IM API needs a creator open id. Live search and send stay off until `KALOBOOST_SELECTORS_JSON` is copied from the current creator-search and message screens. The send click path throws instead of sending even after those selectors exist, until that flow is confirmed. Shop linking (Affiliate app auth for Indonesia) is done in the Kaloboost UI, not by this server. Reply polling is not confirmed against the live page, so it does not change statuses until it is.
 
 ## Layout
 
@@ -140,6 +147,7 @@ src/affiliate/            classification, wording loop, Stop/Scale, approvals
 src/llm/client.ts         OpenAI-compatible wording client, stub without a key
 src/bigseller/            typed client and sync
 src/kalodata/             page classifier and Playwright runner
+src/kaloboost/            prospect import, dedupe, and reachout sender
 src/tiktok/chat.ts        IM client, off until credentials exist
 server/routes/            Nitro HTTP
 scripts/setup-lark.ts     idempotent Base setup
