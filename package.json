@@ -1,0 +1,28 @@
+{
+  "name": "openbot-lasheoul",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "OpenBot LASHEOUL foundation: Lark Base, BigSeller sync, Kalodata RPA, and Affiliate approval tools.",
+  "scripts": {
+    "dev": "nitro dev",
+    "build": "nitro build",
+    "start": "node .output/server/index.mjs",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "setup:lark": "tsx scripts/setup-lark.ts"
+  },
+  "dependencies": {
+    "nitropack": "^2.12.4",
+    "playwright": "^1.49.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

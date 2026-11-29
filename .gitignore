@@ -1,0 +1,12 @@
+node_modules
+.output
+.nitro
+.env
+.env.*
+!.env.example
+data/*
+!data/.gitkeep
+*.log
+playwright-report
+test-results
+.DS_Store
