@@ -120,6 +120,7 @@ export const tables: TableSpec[] = [
         "reward_challenge",
         "exclusive_collab",
         "extra_sample",
+        "stop_creator",
         "sync_job",
         "guardrail",
       ]),

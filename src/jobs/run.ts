@@ -1,3 +1,4 @@
+import type { AgentRunResult } from "../affiliate/agent";
 import type { ServiceDeps } from "../affiliate/service";
 import { proposeOverdue } from "../affiliate/service";
 import { syncBigSeller } from "../bigseller/sync";
@@ -17,9 +18,10 @@ export interface JobDeps {
   alert: AlertSink;
   service: ServiceDeps;
   now: () => Date;
+  runAgent?: () => Promise<AgentRunResult>;
 }
 
-export async function runJobs(deps: JobDeps, which: Array<"bigseller" | "kalodata" | "overdue">) {
+export async function runJobs(deps: JobDeps, which: Array<"bigseller" | "kalodata" | "overdue" | "agent">) {
   const state = await deps.state.read();
   if (state.stopped) {
     return { skipped: true as const, reason: "stopped" };
@@ -45,6 +47,10 @@ export async function runJobs(deps: JobDeps, which: Array<"bigseller" | "kalodat
   }
   if (which.includes("overdue")) {
     results.overdue = await proposeOverdue(deps.service);
+  }
+  if (which.includes("agent")) {
+    if (!deps.runAgent) throw new Error("agent belum terpasang");
+    results.agent = await deps.runAgent();
   }
   return { skipped: false as const, results };
 }

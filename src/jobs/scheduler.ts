@@ -9,7 +9,7 @@ export function startScheduler(deps: JobDeps, log: (message: string) => void = c
     if (stopped) return;
     const wait = Math.max(1000, nextJakartaSlot(deps.now()).getTime() - deps.now().getTime());
     timer = setTimeout(() => {
-      void runJobs(deps, ["bigseller", "kalodata", "overdue"])
+      void runJobs(deps, ["bigseller", "kalodata", "agent"])
         .catch((error: unknown) => {
           log(error instanceof Error ? error.message : "scheduler gagal");
         })

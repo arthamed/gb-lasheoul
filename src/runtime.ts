@@ -9,6 +9,8 @@ import { createLarkStores } from "./lark/store";
 import { roleFor, type Role } from "./lark/roles";
 import type { AuditStore, CreatorStore, SkuStore } from "./domain";
 import type { ServiceDeps } from "./affiliate/service";
+import { runAffiliateAgent } from "./affiliate/agent";
+import { createLlmClient } from "./llm/client";
 import type { JobDeps } from "./jobs/run";
 import type { CallbackDeps } from "./lark/callback";
 
@@ -78,6 +80,16 @@ export function buildRuntime(config: AppConfig, state?: StateStore): Runtime {
     inFlight,
   };
 
+  const alert = {
+    send: async (text: string) => {
+      if (!config.lark.chats.alert) {
+        console.error(text);
+        return;
+      }
+      await messenger.send(config.lark.chats.alert, "text", { text });
+    },
+  };
+  const llm = createLlmClient(config.llm);
   const jobs: JobDeps = {
     skus: stores.skus,
     creators: stores.creators,
@@ -85,17 +97,22 @@ export function buildRuntime(config: AppConfig, state?: StateStore): Runtime {
     state: fileState,
     bigseller,
     kalodata,
-    alert: {
-      send: async (text) => {
-        if (!config.lark.chats.alert) {
-          console.error(text);
-          return;
-        }
-        await messenger.send(config.lark.chats.alert, "text", { text });
-      },
-    },
+    alert,
     service,
     now: () => new Date(),
+    runAgent: () =>
+      runAffiliateAgent({
+        service,
+        audit: stores.audit,
+        state: fileState,
+        llm,
+        alert,
+        now: () => new Date(),
+        loopCap: config.llm.loopCap,
+        toolTimeoutMs: config.llm.toolTimeoutMs,
+        dailyTokenBudget: config.llm.dailyTokenBudget,
+        dailySendCap: config.dailySendCap,
+      }),
   };
 
   const callback: CallbackDeps = {

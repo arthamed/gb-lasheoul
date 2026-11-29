@@ -52,6 +52,10 @@ Aksi scaling (komisi khusus, reward/challenge, kolaborasi eksklusif, sampel tamb
 
 Eksekusi scaling pada build ini mencatat Treatment = Scale dan rasionya. API komisi TikTok Shop belum disambungkan.
 
+## Otak agent
+
+Setelah sinkron 08:00 dan 16:00 WIB, agent membaca tracker dan mengklasifikasi tiap creator di kode: menunggu balasan, deal Live/Content, sampel dikirim, sampel diterima, H+3, H+7, sudah tayang, Stop, Monitor, atau Scale. Model hanya menulis kalimat. Kartu approval tetap wajib sebelum chat atau perubahan treatment. Monitor tidak membuat kartu. Batas kirim harian juga membatasi jumlah kartu follow-up yang antre.
+
 ## Rem
 
 - `/stop-agent` di grup tempat bot berada menghentikan proposal baru dan menolak eksekusi. Baca data tetap boleh.

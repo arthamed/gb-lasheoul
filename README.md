@@ -1,6 +1,6 @@
 # OpenBot LASHEOUL
 
-Foundation for the Affiliate & KOL agent. Lark Base is the database, Lark groups are the control plane, and every outbound creator message waits for an approval click. The LLM brain (stage 4) is not in this repo.
+Foundation for the Affiliate & KOL agent, including its wording loop. Lark Base is the database, Lark groups are the control plane, and every outbound creator message waits for an approval click. The model writes Indonesian sentences only. It does not choose ratios, dates, or Stop/Scale.
 
 Tenant: Lasheoul Official / CV Sinar Kreasi Digital, on Lark (larksuite.com). This service does not call any existing ERP.
 
@@ -9,11 +9,12 @@ Tenant: Lasheoul Official / CV Sinar Kreasi Digital, on Lark (larksuite.com). Th
 - Schema-as-code and an idempotent setup script for the four Lark Base tables: `SKU_Master_&_Stok`, `Affiliate_&_Sample_Tracker`, `Rating_&_AfterSales_Log`, `Agent_Audit_&_Approval_Log`.
 - BigSeller stock and daily average sales, behind a typed client. Stub until the private API PDF is confirmed.
 - Kalodata creator video status, views, and GMV via Playwright. Login expiry, captcha, and a missing result table pause the job and alert `#alert-rpa-system`.
-- Scheduler at 08:00 and 16:00 Asia/Jakarta for BigSeller sync, Kalodata sync, and the H+3 / H+7 overdue scan.
+- Scheduler at 08:00 and 16:00 Asia/Jakarta: BigSeller sync, Kalodata sync, then the affiliate agent.
 - Tools: critical Hero SKUs, overdue creators, the Stop/Scale calculator, approval cards, and the signed Lark webhook.
-- Guardrails that are cheap to put in now: `/stop-agent`, and separate read and execute tokens.
+- Affiliate agent loop. It classifies each creator in code (awaiting reply, Live/Content deal, sample shipped, sample received, H+3, H+7, posted, Stop, Monitor, Scale), asks the model for a follow-up draft or a one-line reason, and submits the action through the existing card. Monitor does not create a card.
+- Guardrails: `/stop-agent`, separate read and execute tokens, 5–8 tool calls per creator, a per-tool timeout, and a daily token budget that halts the agent and alerts `#alert-rpa-system`.
 
-Stock & PO drafting, After-Sales replies, and the three agent prompts are later stages. The rating table is created so the Base matches the blueprint. Nothing writes reviews yet.
+Stock & PO drafting and After-Sales replies are later stages. The rating table is created so the Base matches the blueprint. Nothing writes reviews yet.
 
 ## Stop / Scale
 
@@ -48,7 +49,7 @@ Health check: `GET /health` (no token).
 | `GET /api/tools/overdue-creators` | read | No post at H+3 or H+7, plus the draft text |
 | `POST /api/tools/stop-scale` | read | `{ gmv, sampleCost, sampleReceivedAt, asOf? }` |
 | `POST /api/tools/propose` | execute | `{ actionType, creatorId, draft? }` sends a card, does not send TikTok |
-| `POST /api/jobs/sync` | execute | `{ "jobs": ["bigseller", "kalodata", "overdue"] }` |
+| `POST /api/jobs/sync` | execute | `{ "jobs": ["bigseller", "kalodata", "agent"] }`. `overdue` still runs the template-only chase. |
 | `POST /api/lark/webhook` | Lark signature | Card clicks and `/stop-agent`, `/start-agent`, `/resume-rpa` |
 | `POST /api/guardrails/stop` | execute | Same kill switch, without Lark |
 | `POST /api/guardrails/start` | execute | Clears the kill switch |
@@ -103,6 +104,10 @@ Copy `.env.example`. Never commit `.env`, `data/lark-base.json`, or `data/kaloda
 | `KALODATA_SELECTORS_JSON` | `{ "row", "gmv", "views", "link", "status" }`. Live mode pauses as a structure change until this is set from a real page. |
 | `TIKTOK_CHAT_MODE` | `stub` or `live`. Stub throws. It does not mark a message sent. |
 | `TIKTOK_APP_KEY`, `TIKTOK_APP_SECRET`, `TIKTOK_ACCESS_TOKEN`, `TIKTOK_SHOP_CIPHER` | TikTok Shop Affiliate Seller app. |
+| `LLM_MODE`, `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` | Wording only. `stub` until a key is set. Live mode calls `{base}/chat/completions`. |
+| `AGENT_DAILY_TOKEN_BUDGET` | Prompt + completion tokens per Jakarta day. Default 20000. Crossing it halts the agent and alerts `#alert-rpa-system`. |
+| `AGENT_LOOP_CAP` | Tool calls per creator. Values outside 5–8 are clamped into that range. |
+| `AGENT_TOOL_TIMEOUT_MS` | Per-tool timeout. Default 15000. |
 
 ## Tests
 
@@ -111,7 +116,7 @@ npm test
 npm run typecheck
 ```
 
-Covered: Stop/Scale boundaries, H+3 and H+7, Hero stock warning, role checks, read vs execute, approval gating, daily cap, kill switch, signature verification, idempotent Base setup, BigSeller "do not write zero on failure", Kalodata pause-and-alert-once, and the TikTok sign string.
+Covered: Stop/Scale boundaries, H+3 and H+7, Hero stock warning, role checks, read vs execute, approval gating, daily cap, kill switch, signature verification, idempotent Base setup, BigSeller "do not write zero on failure", Kalodata pause-and-alert-once, the TikTok sign string, creator classification, the model not choosing the verdict, the token budget halt, and the loop cap.
 
 ## What still needs real credentials
 
@@ -124,13 +129,15 @@ These are stubs on purpose. The typed interfaces are in the repo. Live mode does
 5. **Scaling side effects.** An approved Scale action writes `Treatment = Scale` and the ratio. It does not change TikTok commission, create a challenge, or book an exclusive collab. Those Seller Center APIs are not wired.
 6. **Sample shipment.** Approve sets `Status Approve` to Disetujui. Resi and the physical send stay with the warehouse. There is no courier call.
 7. **Public host.** Lark must reach `POST /api/lark/webhook` over HTTPS. The card callback has to answer within 3 seconds; keep this process near the tenant.
+8. **LLM provider.** `LLM_API_KEY`, `LLM_BASE_URL`, and `LLM_MODEL` for an OpenAI-compatible chat API. Without them the loop uses a stub sentence and does not call the network. Set `AGENT_DAILY_TOKEN_BUDGET` before go-live. The few-shot lines in `src/affiliate/prompt.ts` are placeholders (Doll Face, Baby Doll, Day Dream, Peachy, Butter Cup) and should be replaced with real cases. If the audit table was created before `stop_creator` existed, add that option to the Tipe Aksi field in Lark; a new setup already includes it.
 
 ## Layout
 
 ```
 src/catalog.ts            placeholder SKUs and the 28-row gate
 src/lark/                 schema, setup, cards, signature, Base client
-src/affiliate/            Stop/Scale, overdue, approval service
+src/affiliate/            classification, wording loop, Stop/Scale, approvals
+src/llm/client.ts         OpenAI-compatible wording client, stub without a key
 src/bigseller/            typed client and sync
 src/kalodata/             page classifier and Playwright runner
 src/tiktok/chat.ts        IM client, off until credentials exist

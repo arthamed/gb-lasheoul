@@ -56,6 +56,15 @@ export interface AppConfig {
     shopCipher: string;
     apiBase: string;
   };
+  llm: {
+    mode: "stub" | "live";
+    baseUrl: string;
+    apiKey: string;
+    model: string;
+    dailyTokenBudget: number;
+    loopCap: number;
+    toolTimeoutMs: number;
+  };
 }
 
 export interface KalodataSelectors {
@@ -92,6 +101,13 @@ function flag(value: string | undefined, fallback: boolean): boolean {
 
 function mode(value: string | undefined): "stub" | "live" {
   return value === "live" ? "live" : "stub";
+}
+
+/** The affiliate loop cap stays inside 5–8. Values outside that range are pulled in. */
+export function clampLoopCap(value: string | undefined): number {
+  const parsed = Number(value ?? "6");
+  if (!Number.isFinite(parsed)) return 6;
+  return Math.min(8, Math.max(5, Math.round(parsed)));
 }
 
 export function configFrom(env: NodeJS.ProcessEnv): AppConfig {
@@ -185,6 +201,15 @@ export function configFrom(env: NodeJS.ProcessEnv): AppConfig {
       accessToken: env.TIKTOK_ACCESS_TOKEN ?? "",
       shopCipher: env.TIKTOK_SHOP_CIPHER ?? "",
       apiBase: (env.TIKTOK_API_BASE ?? "https://open-api.tiktokglobalshop.com").replace(/\/$/, ""),
+    },
+    llm: {
+      mode: mode(env.LLM_MODE),
+      baseUrl: (env.LLM_BASE_URL ?? "https://api.openai.com/v1").replace(/\/$/, ""),
+      apiKey: env.LLM_API_KEY ?? "",
+      model: env.LLM_MODEL ?? "",
+      dailyTokenBudget: Number(env.AGENT_DAILY_TOKEN_BUDGET ?? "20000"),
+      loopCap: clampLoopCap(env.AGENT_LOOP_CAP),
+      toolTimeoutMs: Math.max(1000, Number(env.AGENT_TOOL_TIMEOUT_MS ?? "15000") || 15000),
     },
   };
 }

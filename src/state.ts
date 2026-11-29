@@ -7,6 +7,12 @@ export interface PauseInfo {
   at: string;
 }
 
+export interface TokenUsage {
+  day: string;
+  used: number;
+  halted: boolean;
+}
+
 export interface RuntimeState {
   stopped: boolean;
   stoppedAt: string | null;
@@ -14,6 +20,7 @@ export interface RuntimeState {
   paused: {
     kalodata?: PauseInfo;
   };
+  tokens: TokenUsage;
 }
 
 export interface StateStore {
@@ -22,6 +29,8 @@ export interface StateStore {
   start(at: Date): Promise<RuntimeState>;
   pauseKalodata(info: PauseInfo): Promise<RuntimeState>;
   resumeKalodata(): Promise<RuntimeState>;
+  addTokens(day: string, amount: number): Promise<RuntimeState>;
+  markTokenHalt(day: string): Promise<RuntimeState>;
 }
 
 const EMPTY: RuntimeState = {
@@ -29,7 +38,16 @@ const EMPTY: RuntimeState = {
   stoppedAt: null,
   stoppedBy: null,
   paused: {},
+  tokens: { day: "", used: 0, halted: false },
 };
+
+function tokensFrom(value: Partial<TokenUsage> | undefined, fallback: TokenUsage): TokenUsage {
+  return {
+    day: value?.day ?? fallback.day,
+    used: value?.used ?? fallback.used,
+    halted: value?.halted ?? fallback.halted,
+  };
+}
 
 export function createFileState(path: string): StateStore {
   let chain: Promise<void> = Promise.resolve();
@@ -43,6 +61,7 @@ export function createFileState(path: string): StateStore {
         stoppedAt: parsed.stoppedAt ?? null,
         stoppedBy: parsed.stoppedBy ?? null,
         paused: parsed.paused ?? {},
+        tokens: tokensFrom(parsed.tokens, EMPTY.tokens),
       };
     } catch {
       return { ...EMPTY, paused: {} };
@@ -92,6 +111,18 @@ export function createFileState(path: string): StateStore {
         delete state.paused.kalodata;
       });
     },
+    addTokens(day, amount) {
+      return update((state) => {
+        if (state.tokens.day !== day) state.tokens = { day, used: 0, halted: false };
+        state.tokens.used += amount;
+      });
+    },
+    markTokenHalt(day) {
+      return update((state) => {
+        if (state.tokens.day !== day) state.tokens = { day, used: 0, halted: true };
+        else state.tokens.halted = true;
+      });
+    },
   };
 }
 
@@ -100,6 +131,7 @@ export function createMemoryState(initial?: Partial<RuntimeState>): StateStore {
     ...EMPTY,
     ...initial,
     paused: { ...(initial?.paused ?? {}) },
+    tokens: tokensFrom(initial?.tokens, EMPTY.tokens),
   };
   const snapshot = (): RuntimeState => structuredClone(state);
   return {
@@ -124,6 +156,16 @@ export function createMemoryState(initial?: Partial<RuntimeState>): StateStore {
     },
     async resumeKalodata() {
       delete state.paused.kalodata;
+      return snapshot();
+    },
+    async addTokens(day, amount) {
+      if (state.tokens.day !== day) state.tokens = { day, used: 0, halted: false };
+      state.tokens.used += amount;
+      return snapshot();
+    },
+    async markTokenHalt(day) {
+      if (state.tokens.day !== day) state.tokens = { day, used: 0, halted: true };
+      else state.tokens.halted = true;
       return snapshot();
     },
   };

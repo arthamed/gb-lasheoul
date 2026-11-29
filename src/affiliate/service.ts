@@ -50,6 +50,7 @@ const TITLES: Record<string, string> = {
   reward_challenge: "Approval reward / challenge",
   exclusive_collab: "Approval kolaborasi eksklusif",
   extra_sample: "Approval sampel tambahan",
+  stop_creator: "Approval Stop creator",
 };
 
 export async function propose(
@@ -97,7 +98,12 @@ export async function propose(
   }
 
   let calculator = "";
-  if (isScalingAction(input.actionType) && creator.tglTerima && creator.gmv != null && creator.biayaSampel != null) {
+  if (
+    (isScalingAction(input.actionType) || input.actionType === "stop_creator") &&
+    creator.tglTerima &&
+    creator.gmv != null &&
+    creator.biayaSampel != null
+  ) {
     const decision = evaluateStopScale({
       gmv: creator.gmv,
       sampleCost: creator.biayaSampel,
@@ -314,6 +320,24 @@ async function execute(deps: ServiceDeps, payload: ApprovalPayload, pic: string)
   if (payload.actionType === "sample_send") {
     await deps.creators.update(payload.creatorId, { statusApprove: "Disetujui" });
     return `Kirim sampel disetujui oleh ${pic}. Status Approve = Disetujui. Pengiriman fisik tetap dicatat lewat resi, tidak ada chat yang dikirim.`;
+  }
+
+  if (payload.actionType === "stop_creator") {
+    const creator = await deps.creators.getById(payload.creatorId);
+    if (!creator?.tglTerima || creator.gmv == null || creator.biayaSampel == null) {
+      throw new Error("data kalkulator tidak lengkap. Stop tidak dicatat.");
+    }
+    const decision = evaluateStopScale({
+      gmv: creator.gmv,
+      sampleCost: creator.biayaSampel,
+      sampleReceivedAt: new Date(creator.tglTerima),
+      asOf: deps.now(),
+    });
+    if (decision.treatment !== "Stop") {
+      throw new Error(`kalkulator = ${decision.treatment} (${decision.reason}). Stop tidak dicatat.`);
+    }
+    await deps.creators.update(creator.recordId, { treatment: "Stop", rasio: decision.ratio });
+    return `Stop dicatat untuk ${creator.nama}. Rasio ${decision.ratio}. Tidak ada chat.`;
   }
 
   if (isScalingAction(payload.actionType)) {
